@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Où est mon livre ? Trouvez votre livre dans une librairie près de chez vous</title>
+<meta name="description" content="Où est mon livre ? est une application qui montre quelles librairies près de chez vous ont le livre que vous cherchez, en rayon ou à commander, et permet de le réserver.">
+<meta property="og:title" content="Où est mon livre ?">
+<meta property="og:description" content="Cherchez un livre, voyez quelles librairies l'ont près de chez vous, réservez-le.">
+<meta property="og:image" content="assets/apercu-partage.jpg">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#6B1E2E">
+<link rel="icon" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;1,7..72,400&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --papier:#FAF5EC;
+  --papier-2:#F1E7D6;
+  --carte:#FFFCF4;
+  --encre:#2B1B17;
+  --encre-douce:#6E5C53;
+  --bordeaux:#6B1E2E;
+  --bordeaux-vif:#8A2A3D;
+  --or:#C9A24B;
+  --filet:#E3D5C1;
+  --rayon:#5E8C66;
+  --commander:#B8792F;
+  --indispo:#A4574C;
+  --titre:"Playfair Display",Georgia,serif;
+  --texte:"Literata",Georgia,serif;
+  --mesure:62ch;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--papier);color:var(--encre);font-family:var(--texte);font-size:1.0625rem;line-height:1.7;font-optical-sizing:auto}
+img{max-width:100%;display:block}
+a{color:var(--bordeaux);text-underline-offset:.18em;text-decoration-thickness:1px}
+a:hover{color:var(--bordeaux-vif);text-decoration-thickness:2px}
+:focus-visible{outline:3px solid var(--or);outline-offset:3px;border-radius:4px}
+.saut{position:absolute;left:-999px;top:0;background:var(--bordeaux);color:var(--papier);padding:.6rem 1rem;z-index:10}
+.saut:focus{left:1rem;top:1rem}
+.cadre{width:min(1160px,100% - 2.5rem);margin-inline:auto}
+
+h1,h2,h3{font-family:var(--titre);font-weight:700;line-height:1.12;margin:0;color:var(--encre);letter-spacing:-.005em}
+h2{font-size:clamp(1.9rem,1.3rem + 2.4vw,2.9rem);max-width:20ch}
+h3{font-size:1.35rem;font-weight:600}
+p{margin:0 0 1em;max-width:var(--mesure)}
+
+/* En-tête */
+.entete{border-bottom:1px solid var(--filet)}
+.entete .cadre{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;padding-block:1rem}
+.marque{display:flex;align-items:center;gap:.6rem;text-decoration:none;color:var(--bordeaux);font-family:var(--titre);font-size:1.2rem;font-weight:600}
+.marque img{width:34px;height:34px;border-radius:9px}
+.nav{display:flex;gap:1.4rem;flex-wrap:wrap;font-size:.95rem}
+.nav a{color:var(--encre);text-decoration:none}
+.nav a:hover{color:var(--bordeaux);text-decoration:underline}
+
+/* Ouverture */
+.ouverture .cadre{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(2rem,4vw,4rem);align-items:center;padding-block:clamp(2.5rem,6vw,5rem) clamp(3rem,6vw,5rem)}
+.ouverture h1{font-size:clamp(2.8rem,1.6rem + 5.2vw,5.4rem);color:var(--bordeaux);line-height:1.02;letter-spacing:-.015em}
+.chapo{font-size:clamp(1.15rem,1rem + .5vw,1.35rem);line-height:1.55;margin-top:1.4rem;max-width:30ch}
+.etat{display:inline-flex;align-items:center;gap:.55rem;margin-top:1.6rem;font-size:.95rem;color:var(--encre-douce)}
+.etat::before{content:"";width:.6rem;height:.6rem;border-radius:50%;background:var(--commander);box-shadow:0 0 0 4px rgba(184,121,47,.18)}
+.actions{display:flex;flex-wrap:wrap;gap:.8rem;margin-top:2rem}
+.bouton{display:inline-block;padding:.85rem 1.5rem;border-radius:999px;background:var(--bordeaux);color:var(--papier);text-decoration:none;font-weight:500;font-size:1rem;line-height:1.2}
+.bouton:hover{background:var(--bordeaux-vif);color:var(--papier);text-decoration:none}
+.bouton.second{background:transparent;color:var(--bordeaux);box-shadow:inset 0 0 0 1.5px var(--bordeaux)}
+.bouton.second:hover{background:var(--bordeaux);color:var(--papier)}
+
+/* Carte des librairies */
+.carte{margin:0;position:relative}
+.carte-fond{background:var(--carte);border:1px solid var(--filet);border-radius:28px;padding:clamp(.75rem,2vw,1.25rem);position:relative}
+.carte svg{width:100%;height:auto;display:block;cursor:crosshair;touch-action:manipulation;border-radius:18px}
+.carte svg:focus-visible{outline:3px solid var(--or);outline-offset:4px}
+.pt{fill:var(--bordeaux);opacity:.55;transition:opacity .25s,fill .25s}
+.pt.dedans{fill:var(--bordeaux);opacity:1}
+.carte.active .pt:not(.dedans){opacity:.32}
+.ville{font-family:var(--texte);font-size:17px;fill:var(--encre);font-style:italic;pointer-events:none;paint-order:stroke;stroke:var(--carte);stroke-width:5px;stroke-linejoin:round}
+.zone{fill:rgba(201,162,75,.16);stroke:var(--bordeaux);stroke-width:2.5;stroke-dasharray:7 6;pointer-events:none;transition:r .2s}
+.centre{fill:var(--or);stroke:var(--carte);stroke-width:3;pointer-events:none}
+.compteur{position:absolute;left:clamp(1.4rem,3vw,2rem);top:clamp(1.4rem,3vw,2rem);background:var(--papier);border:1px solid var(--filet);border-radius:16px;padding:.7rem 1rem;max-width:16rem;line-height:1.35}
+.compteur strong{display:block;font-family:var(--titre);font-size:2.1rem;color:var(--bordeaux);line-height:1}
+.compteur span{font-size:.9rem;color:var(--encre-douce)}
+.reglage{display:flex;align-items:center;gap:1rem;margin-top:1rem;font-size:.95rem}
+.reglage label{white-space:nowrap}
+.reglage output{font-variant-numeric:tabular-nums;min-width:3.5ch;font-weight:600;color:var(--bordeaux)}
+input[type=range]{flex:1;accent-color:var(--bordeaux);min-width:0}
+.carte figcaption{margin-top:.8rem;font-size:.88rem;color:var(--encre-douce);max-width:none}
+
+/* Sections */
+section{padding-block:clamp(4rem,9vw,7rem)}
+.tete{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:2rem 4rem;align-items:end;margin-bottom:clamp(2.5rem,5vw,3.5rem)}
+.tete p{margin:0;color:var(--encre-douce);font-size:1.1rem}
+
+.constat{background:var(--papier-2)}
+.deux{display:grid;grid-template-columns:1fr 1fr;gap:clamp(2rem,5vw,5rem)}
+.deux h3{margin-bottom:.8rem;color:var(--bordeaux)}
+.reponse{margin-top:clamp(2.5rem,5vw,4rem);padding-top:2rem;border-top:1px solid var(--filet);font-family:var(--titre);font-size:clamp(1.4rem,1.1rem + 1.2vw,2rem);font-weight:600;line-height:1.3;max-width:34ch;color:var(--encre)}
+
+.etapes{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(1.5rem,3vw,3rem);counter-reset:e}
+.etapes li{counter-increment:e;border-top:2px solid var(--bordeaux);padding-top:1.2rem}
+.etapes li::before{content:counter(e);font-family:var(--titre);font-size:2.6rem;color:var(--or);line-height:1;display:block;margin-bottom:.6rem}
+.etapes h3{margin-bottom:.5rem}
+.etapes p{font-size:1rem}
+
+.statuts{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:clamp(2.5rem,5vw,3.5rem);padding:0;list-style:none}
+.statuts li{background:var(--carte);border:1px solid var(--filet);border-radius:14px;padding:1rem 1.2rem;display:grid;grid-template-columns:auto 1fr;gap:.2rem .8rem;align-items:baseline}
+.statuts b{font-weight:600}
+.statuts span{grid-column:2;font-size:.92rem;color:var(--encre-douce)}
+.pastille{width:.8rem;height:.8rem;border-radius:50%;align-self:center}
+
+/* Écrans */
+.ecrans{background:var(--bordeaux);color:var(--papier)}
+.ecrans h2{color:var(--papier)}
+.ecrans .tete p{color:#E9D6CF}
+.defile{display:flex;gap:clamp(1rem,2.5vw,2rem);overflow-x:auto;scroll-snap-type:x mandatory;padding:0 0 1.5rem;padding-inline:max(1.25rem,calc((100vw - 1160px) / 2));scroll-padding-inline:max(1.25rem,calc((100vw - 1160px) / 2));scrollbar-color:var(--or) transparent}
+.defile figure{margin:0;flex:0 0 clamp(200px,22vw,250px);scroll-snap-align:start}
+.defile img{width:100%;height:auto;border-radius:30px;background:var(--papier);box-shadow:0 18px 40px -18px rgba(0,0,0,.55)}
+.defile figcaption{margin-top:.9rem;font-size:.95rem;line-height:1.45;color:#F3E6DE}
+.defile figcaption b{display:block;font-family:var(--titre);font-size:1.15rem;font-weight:600;color:var(--papier)}
+
+/* Avancement */
+.bilan{display:grid;grid-template-columns:1fr 1fr;gap:clamp(2rem,5vw,4rem);margin-bottom:clamp(3rem,6vw,5rem)}
+.bilan h3{margin-bottom:1rem}
+.liste{margin:0;padding:0;list-style:none}
+.liste li{padding:.65rem 0 .65rem 1.8rem;border-bottom:1px solid var(--filet);position:relative;line-height:1.5}
+.liste li::before{content:"";position:absolute;left:0;top:1.05rem;width:.7rem;height:.7rem;border-radius:50%}
+.liste.fait li::before{background:var(--rayon)}
+.liste.afaire li::before{border:2px solid var(--commander)}
+.chiffres{display:flex;flex-wrap:wrap;gap:1.5rem 3rem;margin:0 0 clamp(3rem,6vw,4.5rem);padding:0;list-style:none}
+.chiffres li{max-width:15rem;line-height:1.4;color:var(--encre-douce);font-size:.95rem}
+.chiffres strong{display:block;font-family:var(--titre);font-size:2.4rem;color:var(--bordeaux);line-height:1.1}
+
+.frise{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);position:relative}
+.frise::before{content:"";position:absolute;left:0;right:0;top:.6rem;height:2px;background:linear-gradient(90deg,var(--bordeaux) 0 20%,var(--filet) 20%)}
+.frise li{position:relative;padding:2.3rem 1.2rem 0 0}
+.frise li::before{content:"";position:absolute;top:0;left:0;width:1.3rem;height:1.3rem;border-radius:50%;background:var(--papier);border:2px solid var(--filet)}
+.frise li.fait::before{background:var(--bordeaux);border-color:var(--bordeaux)}
+.frise li.encours::before{background:var(--papier);border:3px solid var(--or)}
+.frise time{font-family:var(--titre);font-weight:600;font-size:1.15rem;color:var(--bordeaux);display:block}
+.frise h3{font-family:var(--texte);font-size:1rem;font-weight:600;margin:.2rem 0 .3rem}
+.frise p{font-size:.92rem;line-height:1.5;color:var(--encre-douce)}
+.note{font-size:.88rem;color:var(--encre-douce);margin-top:1.5rem}
+
+/* Ambition */
+.ambition{background:var(--encre);color:var(--papier);text-align:left}
+.ambition blockquote{margin:0;font-family:var(--titre);font-weight:600;font-size:clamp(1.6rem,1.1rem + 2.3vw,2.9rem);line-height:1.28;max-width:28ch;color:var(--papier)}
+.ambition blockquote p{max-width:none;margin:0}
+.ambition .suite{margin-top:2.5rem;color:#D9C9BC;font-size:1.1rem}
+.ambition .suite a{color:var(--or)}
+.ambition .actions .bouton{background:var(--or);color:var(--encre)}
+.ambition .actions .bouton:hover{background:#DDB862}
+.ambition .actions .bouton.second{background:transparent;color:var(--papier);box-shadow:inset 0 0 0 1.5px #D9C9BC}
+.ambition .actions .bouton.second:hover{background:var(--papier);color:var(--encre)}
+
+footer{padding-block:2.5rem;font-size:.85rem;color:var(--encre-douce);border-top:1px solid var(--filet)}
+footer p{max-width:80ch}
+
+@media (max-width:900px){
+  .ouverture .cadre,.tete,.deux,.bilan{grid-template-columns:1fr}
+  .etapes,.statuts{grid-template-columns:1fr}
+  .frise{grid-template-columns:1fr;padding-left:.2rem}
+  .frise::before{left:.6rem;right:auto;top:0;bottom:0;width:2px;height:auto;background:linear-gradient(180deg,var(--bordeaux) 0 18%,var(--filet) 18%)}
+  .frise li{padding:0 0 1.8rem 2.4rem}
+  .chapo{max-width:none}
+  .nav{display:none}
+}
+@media (max-width:560px){
+  .compteur{position:static;margin-bottom:.6rem;max-width:none}
+  .compteur strong{display:inline;font-size:1.6rem;margin-right:.3rem}
+  .ville{font-size:32px;stroke-width:9px}
+}
+
+/* Le seul mouvement automatique : les librairies apparaissent depuis Paris */
+@media (prefers-reduced-motion:no-preference){
+  .apparition .pt{animation:pop .5s ease-out both;animation-delay:calc(var(--d) * 1ms)}
+  @keyframes pop{from{opacity:0;transform:scale(0)}}
+  .pt{transform-box:fill-box;transform-origin:center}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.zone{transition:none}}
+</style>
+</head>
+<body>
+<a class="saut" href="#contenu">Aller au contenu</a>
+
+<header class="entete">
+  <div class="cadre">
+    <a class="marque" href="#"><img src="assets/favicon.png" alt="" width="34" height="34">Où est mon livre ?</a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#constat">Le constat</a>
+      <a href="#fonctionnement">Comment ça marche</a>
+      <a href="#avancement">Où en est le projet</a>
+      <a href="#ambition">L'ambition</a>
+    </nav>
+  </div>
+</header>
+
+<main id="contenu">
+  <section class="ouverture" aria-labelledby="titre" style="padding:0">
+    <div class="cadre">
+      <div>
+        <h1 id="titre">Où est mon livre&nbsp;?</h1>
+        <p class="chapo">Cherchez un livre, voyez quelles librairies l'ont près de chez vous, et réservez-le. Uniquement en librairie.</p>
+        <p class="etat">Application en développement, lancement prévu en Île-de-France</p>
+        <div class="actions">
+          <a class="bouton" href="#fonctionnement">Découvrir l'application</a>
+          <a class="bouton second" href="#avancement">Où en est le projet</a>
+        </div>
+      </div>
+
+      <figure class="carte" id="carte">
+        <div class="carte-fond">
+          <p class="compteur" aria-live="polite"><strong id="nb">0</strong><span id="nb-texte">librairies dans ce rayon</span></p>
+          <svg id="plan" viewBox="0 0 1000 860" role="img" tabindex="0" aria-labelledby="plan-titre plan-desc">
+            <title id="plan-titre">Carte des librairies d'Île-de-France recensées dans l'application</title>
+            <desc id="plan-desc">Chaque point est une librairie réelle. Touchez la carte pour déplacer le cercle de recherche, ou utilisez les flèches du clavier.</desc>
+            <g id="points"></g>
+            <circle class="zone" id="zone" r="0"></circle>
+            <circle class="centre" id="centre" r="7"></circle>
+            <g id="villes"></g>
+          </svg>
+        </div>
+        <div class="reglage">
+          <label for="rayon">Rayon de recherche</label>
+          <input type="range" id="rayon" min="1" max="20" step="1" value="5">
+          <output for="rayon" id="rayon-val">5 km</output>
+        </div>
+        <figcaption>Les 964 librairies d'Île-de-France déjà dans l'application, chacune à sa vraie adresse. Touchez la carte pour déplacer le cercle.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="constat" id="constat" aria-labelledby="constat-titre">
+    <div class="cadre">
+      <div class="tete">
+        <h2 id="constat-titre">Le livre existe. Encore faut-il savoir où.</h2>
+        <p>Entre le lecteur qui cherche un livre précis et la librairie qui l'a peut-être en rayon à quelques rues, il manque un lien.</p>
+      </div>
+      <div class="deux">
+        <div>
+          <h3>Pour les lecteurs</h3>
+          <p>On a une liste de livres à lire, on passe en librairie, et le titre n'y est pas. On ne sait pas quelle autre librairie l'aurait, alors on finit souvent par commander sur une grande plateforme en ligne.</p>
+        </div>
+        <div>
+          <h3>Pour les librairies</h3>
+          <p>Leurs rayons sont pleins, mais invisibles pour quelqu'un qui cherche depuis son téléphone. En 2025, il y a eu plus de fermetures de librairies que d'ouvertures en France&nbsp;: chaque vente qui leur échappe compte.</p>
+        </div>
+      </div>
+      <p class="reponse">Où est mon livre&nbsp;? rend visible le stock des librairies au moment précis où un lecteur cherche un livre.</p>
+    </div>
+  </section>
+
+  <section id="fonctionnement" aria-labelledby="fonc-titre">
+    <div class="cadre">
+      <div class="tete">
+        <h2 id="fonc-titre">Trois gestes, du titre au livre en main</h2>
+        <p>L'application ne vend rien elle-même&nbsp;: elle vous emmène dans une librairie.</p>
+      </div>
+      <ol class="etapes">
+        <li>
+          <h3>Chercher</h3>
+          <p>Tapez un titre, un auteur ou un ISBN. Choisissez l'édition qui vous convient&nbsp;: poche, grand format, relié, neuf ou d'occasion.</p>
+        </li>
+        <li>
+          <h3>Localiser</h3>
+          <p>La carte montre les librairies autour de vous ou d'une adresse, dans le rayon que vous choisissez, avec la distance, le prix et les horaires du jour.</p>
+        </li>
+        <li>
+          <h3>Réserver</h3>
+          <p>Réservez le livre en rayon et récupérez-le avec un code de retrait, ou commandez-le dans la librairie de votre choix.</p>
+        </li>
+      </ol>
+      <ul class="statuts" aria-label="Statuts de disponibilité affichés dans l'application">
+        <li><i class="pastille" style="background:var(--rayon)"></i><b>En rayon</b><span>Disponible tout de suite en magasin</span></li>
+        <li><i class="pastille" style="background:var(--commander)"></i><b>À commander</b><span>La librairie peut l'avoir en quelques jours</span></li>
+        <li><i class="pastille" style="background:var(--indispo)"></i><b>Indisponible</b><span>Activez une alerte pour être prévenu de son retour</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="ecrans" aria-labelledby="ecrans-titre">
+    <div class="cadre">
+      <div class="tete">
+        <h2 id="ecrans-titre">L'application</h2>
+        <p>Une ambiance de bibliothèque, pensée pour aller vite&nbsp;: on cherche, on trouve, on y va.</p>
+      </div>
+    </div>
+    <div class="defile" tabindex="0" aria-label="Captures d'écran de l'application, faites défiler horizontalement">
+      <figure><img src="assets/ecrans/01-accueil.jpg" width="480" height="1005" loading="lazy" alt="Écran d'accueil avec la barre de recherche et les tendances de la semaine"><figcaption><b>Accueil</b>Recherche, tendances et catégories</figcaption></figure>
+      <figure><img src="assets/ecrans/02-carte.jpg" width="480" height="1005" loading="lazy" alt="Carte avec le cercle de recherche et la liste des librairies qui ont Dune en rayon"><figcaption><b>Carte</b>Les librairies qui ont le livre, autour de vous</figcaption></figure>
+      <figure><img src="assets/ecrans/05-choisir-le-livre.jpg" width="480" height="1005" loading="lazy" alt="Choix de l'édition, du format, de l'état et du prix maximum"><figcaption><b>Choisir le livre</b>Édition, format, neuf ou occasion, prix</figcaption></figure>
+      <figure><img src="assets/ecrans/06-fiche-librairie.jpg" width="480" height="1005" loading="lazy" alt="Fiche d'une librairie avec le livre en rayon et le bouton de réservation"><figcaption><b>Fiche librairie</b>Réserver, itinéraire, appeler</figcaption></figure>
+      <figure><img src="assets/ecrans/03-carte-plein-ecran.jpg" width="480" height="1005" loading="lazy" alt="Carte en plein écran avec les librairies autour d'une adresse choisie"><figcaption><b>Carte en plein écran</b>Cherchez autour de n'importe quelle adresse</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="avancement" aria-labelledby="av-titre">
+    <div class="cadre">
+      <div class="tete">
+        <h2 id="av-titre">Où en est le projet</h2>
+        <p>Un prototype complet fonctionne déjà de bout en bout. L'étape suivante&nbsp;: le brancher sur les vrais stocks des librairies.</p>
+      </div>
+
+      <ul class="chiffres">
+        <li><strong>964</strong>librairies d'Île-de-France recensées à partir de sources publiques</li>
+        <li><strong>13</strong>écrans conçus, de la recherche à la réservation</li>
+        <li><strong>88</strong>tests automatiques qui vérifient l'application</li>
+      </ul>
+
+      <div class="bilan">
+        <div>
+          <h3>Ce qui fonctionne déjà</h3>
+          <ul class="liste fait">
+            <li>Recherche de livres par titre, auteur ou ISBN</li>
+            <li>Carte des librairies avec rayon réglable et recherche d'adresse</li>
+            <li>Parcours de réservation complet&nbsp;: panier, retrait en magasin, code de retrait</li>
+            <li>Wishlist, librairies favorites et alertes de disponibilité</li>
+            <li>Espace seconde main pour les livres d'occasion</li>
+            <li>Français et anglais, mode clair et sombre</li>
+            <li>Pages légales et protection des données (RGPD)</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Ce qui reste à faire</h3>
+          <ul class="liste afaire">
+            <li>Connecter l'application aux stocks réels des librairies (les disponibilités sont pour l'instant simulées)</li>
+            <li>Rencontrer des libraires pour construire le service avec eux</li>
+            <li>Activer le paiement en ligne sécurisé</li>
+            <li>Faire auditer la sécurité et relire les documents juridiques</li>
+            <li>Publier l'application sur l'App Store et Google Play</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3 style="margin-bottom:1.8rem">Le calendrier</h3>
+      <ol class="frise">
+        <li class="fait"><time>2026</time><h3>Prototype</h3><p>Application complète en mode démonstration et recensement des librairies d'Île-de-France.</p></li>
+        <li class="encours"><time>2027</time><h3>Financement</h3><p>Campagne de financement participatif, d'environ 3&nbsp;300&nbsp;€, pour l'accès aux stocks, l'audit et la publication.</p></li>
+        <li><time>Sept. 2027</time><h3>Île-de-France</h3><p>Lancement public dans la région, avec les premières librairies partenaires.</p></li>
+        <li><time>2029</time><h3>France entière</h3><p>Ouverture à toutes les librairies de l'Hexagone.</p></li>
+        <li><time>2032</time><h3>International</h3><p>Premiers pays au-delà de la France.</p></li>
+      </ol>
+      <p class="note">Les dates à partir de 2027 sont prévisionnelles.</p>
+    </div>
+  </section>
+
+  <section class="ambition" id="ambition" aria-labelledby="amb-titre">
+    <div class="cadre">
+      <h2 id="amb-titre" class="saut">L'ambition</h2>
+      <blockquote>
+        <p>Réunir le plus de librairies et répertorier le plus de livres possible, à travers l'Hexagone puis dans le monde entier, pour rendre la connaissance accessible à tous grâce à cette chose magnifique qu'est la lecture.</p>
+      </blockquote>
+      <p class="suite">Vous êtes libraire, lecteur ou simplement curieux&nbsp;? Votre avis aide à construire l'application.</p>
+      <div class="actions">
+        <a class="bouton" href="https://github.com/manechblssr/ou-est-mon-livre-site/issues/new">Donner mon avis</a>
+        <a class="bouton second" href="https://github.com/manechblssr/ou-est-mon-livre-site">Suivre le projet sur GitHub</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="cadre">
+    <p>Où est mon livre&nbsp;? est un projet indépendant, développé en solo.</p>
+    <p>Données des librairies&nbsp;: © les contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (licence ODbL) et «&nbsp;Base des librairies en France&nbsp;» du ministère de la Culture (Licence Ouverte 2.0).</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var D=[3499,16431,3601,11246,3651,19511,3687,18367,3719,18176,3728,18183,4027,14700,4045,16980,4047,16978,4048,16998,4052,16988,4056,17005,4057,17004,4067,17013,4338,11620,4434,17590,4454,16059,4515,17486,4927,11914,5291,10137,5390,16583,5394,16596,5398,16601,5537,11246,5605,22976,5631,22865,5717,9395,5801,12312,5871,12455,6050,14722,6080,13062,6120,14807,6140,14857,6146,14339,6213,13483,6285,15896,6296,8280,6387,12716,6426,8272,6426,8273,6456,10764,6775,11703,6869,14091,6876,13515,6903,13754,6913,16104,6977,12949,6979,11881,6980,11845,6984,15025,7002,14679,7021,11335,7031,12516,7048,12381,7056,14577,7109,11635,7124,12429,7127,13625,7142,12448,7157,14914,7169,8934,7285,13590,7298,12760,7309,13613,7318,12228,7326,12887,7349,14196,7412,12604,7496,15121,7532,13037,7543,12172,7566,13061,7568,13151,7570,13725,7578,13708,7593,9175,7617,16975,7627,16683,7667,9486,7695,12800,7702,9695,7703,15198,7717,15085,7723,13603,7754,10052,7768,12569,7770,12939,7772,8069,7774,12938,7791,23030,7797,13144,7804,12204,7815,13164,7816,10433,7822,10435,7827,12217,7906,6013,7910,13967,7914,12871,7917,13951,7923,15180,7923,15584,7925,14633,7927,13643,7928,15140,7935,13339,7947,15333,7951,15095,7958,13020,7965,11262,7977,14859,7988,11339,7991,11260,8002,11713,8006,11240,8007,12879,8012,12638,8013,12645,8025,7804,8032,14283,8041,11755,8041,14868,8044,11209,8044,11577,8044,12890,8050,11440,8054,11326,8059,11849,8059,14195,8064,15090,8065,14182,8067,11281,8069,11304,8076,11310,8078,12366,8079,11316,8080,11318,8083,11260,8085,14178,8093,13621,8094,14716,8098,14436,8100,13582,8108,10449,8109,14319,8113,13854,8122,13916,8123,15107,8126,13841,8137,13594,8140,13222,8142,13170,8166,13182,8169,9460,8176,12678,8179,14668,8188,14174,8198,14753,8199,13426,8199,14758,8207,12498,8208,12279,8211,13046,8215,15403,8218,13052,8226,12070,8228,14138,8242,13255,8246,12729,8248,11259,8249,13622,8251,12932,8254,13626,8258,11181,8260,13318,8260,13589,8261,12747,8263,12803,8265,13301,8265,13410,8266,12421,8267,12790,8269,13686,8274,13490,8275,13483,8276,13499,8276,13697,8277,13286,8280,13716,8285,11924,8287,9699,8287,13168,8291,13177,8297,13233,8300,13337,8300,13440,8303,13571,8306,13147,8308,13023,8308,13347,8310,13798,8311,13021,8314,13693,8315,13803,8316,13260,8317,13299,8319,13281,8320,13604,8321,13145,8322,13703,8324,13545,8325,13470,8329,13612,8334,13769,8343,13262,8343,13292,8345,13189,8346,13597,8346,13852,8351,13263,8352,13310,8353,12892,8358,13244,8359,13245,8359,13336,8359,13483,8362,13534,8363,12991,8365,13755,8367,12988,8371,13218,8371,14768,8371,14852,8373,13602,8375,13195,8375,13452,8379,12418,8379,12419,8380,11551,8385,13565,8385,15211,8386,13458,8387,13932,8388,13521,8389,16603,8390,12602,8390,13979,8391,13599,8393,13496,8394,13914,8394,13973,8396,13226,8399,13329,8401,13502,8402,13031,8403,13544,8404,13493,8405,13277,8406,12999,8406,14186,8407,14175,8409,13512,8410,13307,8410,13388,8411,13068,8411,13084,8412,13433,8412,13439,8413,13325,8414,13301,8415,13432,8416,11321,8416,12445,8416,12870,8416,13436,8417,13246,8417,13274,8417,13311,8417,13336,8417,13865,8418,13028,8419,13274,8421,13535,8422,13303,8422,13544,8423,13046,8425,12858,8426,13313,8426,13380,8428,13287,8429,12983,8429,13386,8430,12821,8430,13895,8431,13818,8431,15034,8432,13300,8433,13295,8433,13496,8435,13067,8437,13538,8438,12925,8438,13421,8439,13480,8440,13417,8441,13525,8441,13550,8444,12374,8444,13522,8446,13417,8446,13750,8448,13420,8448,13545,8450,13243,8450,13520,8452,11872,8452,12608,8452,12898,8452,13549,8452,14060,8454,12357,8454,13425,8454,13500,8455,13316,8455,13808,8456,13416,8456,13522,8456,14034,8457,14075,8458,12883,8459,13521,8459,13697,8459,14705,8460,13438,8461,13523,8461,14703,8462,13791,8463,13195,8464,12992,8465,12143,8465,12940,8466,13434,8466,13839,8467,12940,8467,13089,8467,13415,8467,13520,8468,12930,8468,13284,8468,13424,8469,13234,8470,13481,8470,13515,8470,16518,8471,13323,8472,13422,8472,13533,8472,13997,8473,13419,8473,13479,8473,13853,8473,15527,8474,13078,8474,13423,8474,13517,8475,13511,8475,13519,8476,12656,8477,12969,8479,12693,8480,13305,8480,13420,8480,13474,8480,14362,8481,12714,8481,13236,8482,13399,8483,13398,8483,13491,8483,13492,8483,13506,8483,14337,8483,14342,8484,13489,8485,13423,8485,13483,8486,13002,8486,13491,8486,13538,8486,13548,8486,14343,8486,15534,8487,13472,8487,13537,8487,14599,8488,13394,8488,13425,8489,13397,8489,13480,8489,13541,8489,13571,8490,13488,8490,13521,8490,13926,8491,13399,8491,13762,8492,13755,8495,13432,8496,13402,8497,13325,8497,13392,8497,13434,8497,13473,8498,13394,8498,13447,8499,13325,8499,13452,8499,13703,8501,13300,8501,13436,8501,13445,8501,13477,8502,13323,8502,13423,8502,13449,8502,13450,8503,12920,8503,13312,8503,13374,8503,13454,8503,13525,8504,13388,8504,13424,8504,13455,8504,13465,8505,13452,8505,13818,8505,13831,8506,12944,8506,13388,8506,13425,8506,13456,8506,13731,8506,13768,8507,13423,8507,13487,8507,13498,8507,13990,8508,13471,8508,13491,8510,13308,8510,13394,8510,13462,8510,13478,8512,13394,8512,13461,8512,13463,8512,13469,8513,13388,8513,13466,8513,13470,8513,13755,8513,13997,8514,13369,8514,13386,8514,13400,8514,13467,8515,12678,8515,13378,8515,13469,8515,13576,8515,13631,8516,13376,8516,13388,8517,13283,8518,13445,8518,13467,8518,13734,8520,13430,8521,13372,8521,13418,8521,13556,8522,13350,8522,13433,8523,13628,8526,13418,8526,13442,8526,13471,8527,13607,8528,13354,8528,13367,8528,13842,8529,13925,8530,14037,8531,17545,8532,13830,8533,13338,8533,13416,8534,13451,8535,13282,8535,13449,8536,13425,8536,13654,8537,13388,8537,13675,8537,14103,8538,13381,8538,13659,8540,13429,8542,13324,8542,13383,8543,13342,8543,13429,8544,11307,8544,13262,8545,13555,8545,13860,8546,13338,8547,13289,8547,13338,8548,13367,8549,13048,8549,13393,8549,13532,8550,13537,8551,13349,8551,13558,8551,13737,8551,13755,8552,13351,8552,13746,8553,13577,8553,13592,8553,13999,8554,13370,8554,13381,8557,12707,8557,13332,8557,13753,8557,14393,8558,13356,8558,13600,8560,13344,8564,13372,8564,13860,8565,14228,8567,12792,8568,13613,8568,19100,8570,12789,8570,13039,8571,13597,8571,13818,8571,13979,8572,13364,8572,14079,8574,13008,8574,13551,8575,13366,8575,13634,8578,13318,8578,13585,8578,13677,8580,13071,8581,14388,8583,13285,8586,13647,8587,13227,8587,13292,8588,13498,8589,13788,8590,14364,8592,12849,8596,12821,8596,13543,8597,13084,8597,13758,8603,12975,8603,13256,8605,13642,8605,13651,8607,13370,8607,13472,8608,13544,8609,13453,8610,13506,8611,13661,8612,13505,8612,13692,8612,14402,8615,12755,8616,13770,8616,14466,8619,13840,8621,15058,8622,13776,8623,13515,8623,13519,8625,12109,8625,12770,8625,12886,8626,13660,8627,13521,8629,13360,8630,13621,8630,13645,8630,13789,8632,13543,8633,13524,8636,13558,8636,13725,8638,14434,8639,14432,8640,13715,8643,13787,8643,13988,8645,13936,8646,13411,8647,13519,8648,13497,8649,13820,8650,13285,8650,13676,8650,13730,8651,13663,8653,13843,8654,13767,8655,12952,8655,13336,8656,13649,8657,13614,8657,13985,8657,14161,8659,13669,8660,13237,8660,13677,8662,13250,8662,13410,8662,13990,8664,13418,8664,13729,8665,13830,8666,12803,8666,14064,8667,14060,8668,13968,8670,13397,8670,13399,8670,13734,8671,13578,8671,13762,8674,13790,8676,13362,8676,13509,8676,13571,8676,13769,8677,13473,8678,13831,8681,13331,8681,14161,8684,13613,8685,13726,8685,13885,8686,13358,8688,13871,8690,13354,8690,14564,8691,12843,8694,14022,8695,13691,8696,13824,8698,13512,8701,13767,8703,12283,8703,13590,8704,13600,8705,13105,8705,13704,8706,13372,8707,13707,8708,13215,8709,13587,8710,13617,8710,14873,8711,10959,8712,13439,8714,13159,8715,13828,8716,13497,8718,13523,8720,13413,8722,13129,8727,13638,8728,13422,8732,13624,8733,13825,8734,13423,8735,13093,8736,13523,8737,13090,8739,11814,8740,13559,8743,13253,8743,13893,8743,13897,8744,13070,8744,13455,8744,13892,8744,14694,8746,13893,8747,16386,8748,15835,8749,13934,8750,13432,8754,13729,8754,13986,8755,13108,8755,13162,8757,13226,8757,13399,8758,13037,8759,11800,8760,13294,8760,13459,8762,13375,8764,14045,8765,13876,8766,13879,8767,12632,8768,12502,8768,13486,8769,13158,8769,13330,8771,11807,8771,11815,8771,13428,8772,11796,8772,11808,8772,13500,8774,13410,8775,13505,8779,13651,8780,11450,8780,13582,8781,11837,8781,13729,8781,17049,8783,13316,8785,12914,8788,13507,8788,15927,8791,15885,8792,13218,8792,13496,8794,13771,8795,13498,8800,13456,8801,11011,8802,13646,8803,13288,8804,12384,8807,13401,8809,13470,8810,13272,8810,13507,8812,14203,8817,13736,8818,13396,8819,12303,8822,15230,8825,13045,8826,12762,8827,14030,8828,12911,8828,13219,8828,13298,8829,14361,8835,13295,8836,13140,8837,12628,8838,13269,8839,13212,8839,13214,8839,13215,8840,13972,8841,13421,8842,14395,8843,13042,8843,13390,8843,13723,8844,13755,8845,13797,8846,13083,8848,13114,8849,13115,8849,13445,8849,13922,8850,13792,8850,15340,8852,13870,8854,13492,8856,11546,8857,13090,8861,13945,8865,13140,8867,13541,8869,13527,8870,12601,8870,13530,8871,13696,8872,13540,8872,13548,8875,13180,8876,13488,8876,13879,8881,13188,8882,15109,8885,13545,8886,13256,8891,13384,8892,13333,8893,13375,8895,13463,8896,13605,8897,13188,8898,13204,8898,13213,8898,13392,8898,13405,8901,13940,8902,13365,8902,13712,8905,12372,8909,13459,8910,14023,8912,12897,8912,13899,8913,13349,8914,13618,8915,12955,8916,13439,8921,14066,8927,13633,8927,13730,8930,12865,8931,15128,8934,11350,8936,13242,8936,13740,8938,14570,8942,11960,8942,13831,8943,13461,8947,13411,8952,17139,8957,10927,8962,13750,8965,13331,8968,10906,8972,10940,8978,12567,8993,10888,8995,14079,9000,12144,9017,13015,9017,13371,9017,18118,9023,11562,9025,13034,9031,13045,9036,14819,9039,12694,9040,13171,9052,13439,9056,13366,9057,15323,9072,12439,9075,12478,9075,12834,9080,13327,9082,14379,9083,12863,9085,12845,9091,12474,9093,11784,9101,12862,9111,13308,9114,13304,9118,13851,9132,12724,9137,12717,9143,12282,9147,13835,9152,12755,9153,12689,9153,12754,9184,14482,9220,12557,9236,11883,9240,12532,9241,12558,9252,11891,9270,12533,9280,14910,9284,10446,9295,9836,9319,12318,9328,13170,9337,13190,9340,13557,9363,11634,9368,13596,9373,11560,9392,14617,9412,12464,9440,12514,9444,16547,9464,11468,9465,11455,9495,21300,9547,15983,9564,13407,9594,18794,9597,18791,9599,18770,9628,13372,9707,13080,9710,13080,9713,13076,9768,10147,9802,10039,9804,13737,9817,12439,9839,12273,9863,14485,9880,13019,9885,13192,9891,12584,9895,12091,9899,7167,9903,11659,9911,12584,9928,10933,9929,15214,9937,7286,9956,12713,10022,14230,10055,9076,10082,10836,10084,10839,10097,12404,10129,14667,10177,12457,10267,12230,10313,11025,10328,16813,10397,13423,10400,10808,10496,10994,10502,10984,10540,10540,10705,11749,11273,12495,11554,12584];
+  var LAT0=48.75, KX=Math.cos(LAT0*Math.PI/180);
+  var minLo=1.80, maxLa=49.13, S=1000/((3.02-1.80)*KX);
+  function px(la,lo){return [(lo-minLo)*KX*S,(maxLa-la)*S];}
+  function geo(x,y){return [maxLa-y/S, x/(KX*S)+minLo];}
+  var pts=[], ns='http://www.w3.org/2000/svg';
+  var g=document.getElementById('points'), frag=document.createDocumentFragment();
+  var paris=[48.8566,2.3522];
+  function dist(a,b){var R=6371,r=Math.PI/180,dLa=(b[0]-a[0])*r,dLo=(b[1]-a[1])*r;
+    var h=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLo/2)*Math.sin(dLo/2);
+    return 2*R*Math.asin(Math.sqrt(h));}
+  for(var i=0;i<D.length;i+=2){
+    var la=48+D[i]/1e4, lo=1+D[i+1]/1e4, p=px(la,lo);
+    var c=document.createElementNS(ns,'circle');
+    c.setAttribute('cx',p[0].toFixed(1));c.setAttribute('cy',p[1].toFixed(1));c.setAttribute('r',2.7);c.setAttribute('class','pt');
+    c.style.setProperty('--d',Math.round(Math.min(dist(paris,[la,lo]),60)*22));
+    frag.appendChild(c); pts.push({la:la,lo:lo,el:c});
+  }
+  g.appendChild(frag);
+  var villes=[['Paris',48.8566,2.3522,40,-40],['Versailles',48.8049,2.1204,-40,26],['Cergy',49.0364,2.0761,-20,-14],['Meaux',48.9601,2.8788,-20,-14],['Melun',48.5421,2.6554,-18,26],['Évry',48.6243,2.4290,10,26]];
+  var gv=document.getElementById('villes');
+  villes.forEach(function(v){var p=px(v[1],v[2]);var t=document.createElementNS(ns,'text');
+    t.setAttribute('x',p[0]+v[3]);t.setAttribute('y',p[1]+v[4]);t.setAttribute('class','ville');t.textContent=v[0];gv.appendChild(t);});
+
+  var svg=document.getElementById('plan'), zone=document.getElementById('zone'), centre=document.getElementById('centre');
+  var nb=document.getElementById('nb'), nbt=document.getElementById('nb-texte');
+  var rayon=document.getElementById('rayon'), rv=document.getElementById('rayon-val');
+  var pos=[48.8530,2.3499], nomLieu='autour de Notre-Dame de Paris';
+  function maj(){
+    var km=+rayon.value, n=0, p=px(pos[0],pos[1]);
+    var rpx=km/111.2*S;
+    zone.setAttribute('cx',p[0]);zone.setAttribute('cy',p[1]);zone.setAttribute('r',rpx);
+    centre.setAttribute('cx',p[0]);centre.setAttribute('cy',p[1]);
+    pts.forEach(function(o){var ok=dist(pos,[o.la,o.lo])<=km;o.el.classList.toggle('dedans',ok);if(ok)n++;});
+    nb.textContent=n; nbt.textContent=(n>1?'librairies':'librairie')+' à moins de '+km+' km '+nomLieu;
+    rv.textContent=km+' km';
+  }
+  function versSvg(e){var pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse());}
+  svg.addEventListener('click',function(e){var p=versSvg(e);pos=geo(p.x,p.y);nomLieu='de ce point';document.getElementById('carte').classList.add('active');maj();});
+  svg.addEventListener('keydown',function(e){var s=0.02,k=e.key;
+    if(k==='ArrowUp')pos[0]+=s;else if(k==='ArrowDown')pos[0]-=s;else if(k==='ArrowLeft')pos[1]-=s*1.5;else if(k==='ArrowRight')pos[1]+=s*1.5;else return;
+    e.preventDefault();nomLieu='de ce point';document.getElementById('carte').classList.add('active');maj();});
+  rayon.addEventListener('input',function(){document.getElementById('carte').classList.add('active');maj();});
+  svg.classList.add('apparition');document.getElementById('carte').classList.add('active');
+  maj();
+})();
+</script>
+</body>
+</html>
